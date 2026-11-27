@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mafia Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a party game at night, tense and a little theatrical, never cluttered.
+   IDEA: the page is the town itself; it goes dark at night and lights up by day.
+   PICTURE: a row of houses under a moon (night) or sun (day), windows lit by phase.
+   COLOUR and TYPE: ink night #0c0f1a with blood red accent; pale sky by day. Bodoni Moda titles, Inter body.
+   LAYOUT: one phone column: scene, phase title, secret role card, the action, then the town list. */
+:root{--bg:#0c0f1a;--card:#161b2c;--line:#2b3250;--ink:#eeebe4;--mute:#9da3b8;--red:#e0313b;--glow:#f2e3bd;--win:#2c3352}
+body.day{--bg:#e4edf4;--card:#ffffff;--line:#c9d5e0;--ink:#13202b;--mute:#566676;--glow:#f2b33d;--win:#c9d5e0}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}body.day{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;transition:background-color .7s}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 56px}
+.scene{display:block;width:100%;height:auto;margin:0 0 4px}
+h1,h2{font-family:"Bodoni Moda",Georgia,serif;font-weight:800;line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h1{font-size:clamp(36px,9vw,48px)}h2{font-size:30px}
+.sub{color:var(--mute);margin:0 0 18px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--red);margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px;margin:0 0 12px}
+#code{text-transform:uppercase;letter-spacing:.2em;font-weight:700}
+button{font:inherit;font-weight:600;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;width:100%;touch-action:manipulation}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.stack{display:grid;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.pick{text-align:left;overflow-wrap:anywhere}
+.pick.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.code{font-family:"Bodoni Moda",serif;font-weight:800;font-size:64px;letter-spacing:.14em;line-height:1;margin:4px 0 8px}
+.role{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;text-align:center;padding:22px 18px;border-radius:16px;border:1px dashed var(--line);background:var(--card);margin:0 0 14px;touch-action:none}
+.role .back{color:var(--mute);font-weight:600}
+.role .face{display:none}
+.role.show{border-style:solid;border-color:var(--red)}
+.role.show .face{display:block}.role.show .back{display:none}
+.role .rn{font-family:"Bodoni Moda",serif;font-weight:800;font-size:40px;line-height:1.05;color:var(--red);margin:2px 0 6px}
+.big{font-family:"Bodoni Moda",serif;font-weight:700;font-size:26px;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+ul.town{list-style:none;margin:0;padding:0}
+ul.town li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+ul.town li:first-child{border-top:0}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--glow)}
+.out .dot{background:var(--line)}.out .nm{text-decoration:line-through;color:var(--mute)}
+.nm{flex:1;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px;white-space:nowrap}
+.x{width:auto;min-height:36px;padding:4px 12px;font-size:14px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.warn{border-color:var(--red)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0 0}.bar i{display:block;height:100%;background:var(--red)}
+details{margin:0 0 14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+ol,ul.rules{padding-left:20px;margin:6px 0}
+.vote{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.vote:first-child{border-top:0}.vote span:last-child{color:var(--mute);text-align:right}
+</style></head><body>
+<div class="wrap">
+<svg class="scene" viewBox="0 0 400 140" aria-hidden="true" id="scene"></svg>
+<main id="app"><h1>Mafia Night</h1><p class="sub">Loading the town…</p></main>
+</div>
+<script>
+/* ===== SETUP: paste your Supabase Project URL and publishable (anon) key here ===== */
+window.MAFIA_CONFIG={url:'https://rkewzasnuhmrynjokwgl.supabase.co',key:'sb_publishable_PQRzbRZdqmJzuO8dZh4uow_DS9Vp8yf'};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=s=>String(s||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,18);
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const rid=(n,abc)=>{let s='';for(const x of crypto.getRandomValues(new Uint8Array(n)))s+=abc[x%abc.length];return s};
+const LET='ABCDEFGHJKMNPQRSTUVWXYZ';
+const ROLE={
+ m:{name:'Mafia',a:'Mafia',blurb:'Each night, agree with your team on one person to remove. By day, act innocent and steer the vote.'},
+ d:{name:'Doctor',a:'the Doctor',blurb:'Each night, pick one person to protect. You can pick yourself. If the Mafia hit them, they live.'},
+ s:{name:'Detective',a:'the Detective',blurb:'Each night, investigate one person. You learn if they are Mafia. Share it carefully.'},
+ v:{name:'Villager',a:'a Villager',blurb:'No night power. Read faces, ask questions, and vote out the Mafia by day.'}};
+
+/* ---------- secret channel: ECDH + AES-GCM, falls back to plain if unavailable ---------- */
+const SUB=(window.crypto&&crypto.subtle)||null;
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let priv=null,pubB64='x';
+const keyCache=new Map(),decCache=new Map();
+async function initKeys(){
+ if(!SUB)return;
+ try{
+  const k=LS.get('mafia.keys');
+  if(k&&k.priv&&k.pub){priv=await SUB.importKey('jwk',k.priv,{name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);pubB64=k.pub;return}
+  const kp=await SUB.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  priv=kp.privateKey;pubB64=b64(new Uint8Array(await SUB.exportKey('raw',kp.publicKey)));
+  LS.set('mafia.keys',{priv:await SUB.exportKey('jwk',priv),pub:pubB64});
+ }catch(e){priv=null;pubB64='x'}
+}
+function shared(pk){
+ if(!priv||!pk||pk==='x'||typeof pk!=='string')return Promise.resolve(null);
+ if(!keyCache.has(pk))keyCache.set(pk,(async()=>{const pub=await SUB.importKey('raw',unb64(pk),{name:'ECDH',namedCurve:'P-256'},false,[]);
+  return SUB.deriveKey({name:'ECDH',public:pub},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})().catch(()=>null));
+ return keyCache.get(pk);
+}
+async function enc(pk,obj){
+ const data=te.encode(JSON.stringify(obj));const k=await shared(pk);
+ if(!k)return 'p'+b64(data);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=new Uint8Array(await SUB.encrypt({name:'AES-GCM',iv},k,data));
+ const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);return 'e'+b64(out);
+}
+async function dec(pk,str){
+ if(typeof str!=='string'||!str)return null;
+ const ck=pk+'|'+str;if(decCache.has(ck))return decCache.get(ck);
+ let r=null;
+ try{if(str[0]==='p')r=JSON.parse(td.decode(unb64(str.slice(1))));
+  else if(str[0]==='e'){const k=await shared(pk);if(k){const u=unb64(str.slice(1));r=JSON.parse(td.decode(await SUB.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12))))}}
+ }catch(e){r=null}
+ if(decCache.size>400)decCache.clear();
+ decCache.set(ck,r);return r;
+}
+
+/* ---------- live connection: Supabase Realtime presence, one channel per game code ---------- */
+function makeRoom(sb){
+ const key=rid(10,'abcdefghjkmnpqrstuvwxyz23456789');
+ let pres={},ch=null,chCode=null,live=false,q=Promise.resolve();
+ const peerFns=[],connFns=[];
+ const setLive=v=>{if(v!==live){live=v;connFns.forEach(f=>f(v))}};
+ function emitPeers(){
+  const state=ch?ch.presenceState():{};
+  const list=Object.entries(state).map(([k,arr])=>{const p=arr[arr.length-1]||{};return {peer:k,presence:(p&&p.d)||{},updatedAt:(p&&p.t)||0,isMe:k===key,sameTab:k===key}});
+  peerFns.forEach(f=>f({peers:list}));
+ }
+ async function sync(){
+  const code=pres.code||null;
+  if(code!==chCode){
+   if(ch){try{await sb.removeChannel(ch)}catch(e){}ch=null;setLive(false)}
+   chCode=code;emitPeers();
+   if(code){
+    const c=sb.channel('mafia-'+code,{config:{presence:{key}}});ch=c;
+    c.on('presence',{event:'sync'},()=>{if(ch===c)emitPeers()});
+    c.subscribe(st=>{if(ch!==c)return;
+     if(st==='SUBSCRIBED'){setLive(true);q=q.then(()=>c.track({d:pres,t:Date.now()})).catch(()=>{})}
+     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')setLive(false)});
+   }
+   return;
+  }
+  if(ch&&live)await ch.track({d:pres,t:Date.now()});
+ }
+ return {
+  presence(patch){for(const k in patch){if(patch[k]===null)delete pres[k];else pres[k]=patch[k]}q=q.then(sync).catch(()=>{});return q},
+  onPeers(f){peerFns.push(f);return()=>{}},
+  onConnection(f){connFns.push(f);return()=>{}}
+ };
+}
+
+/* ---------- local state ---------- */
+let me=LS.get('mafia.me');
+if(!me||!me.id){me={id:rid(6,'abcdefghjkmnpqrstuvwxyz23456789'),name:'',code:null,host:false}}
+const saveMe=()=>LS.set('mafia.me',me);
+let room=null,roomState='wait',peers=[];
+let G=null;            // host only: full game with roles
+let st=null,sec=null,hostPk=null; // what everyone sees, my secret, host key
+let myAct=null,myVote=null,joinedAt=0,holding=false,lastHtml='',lastKey='',err='';
+if(me.host&&me.code){const g=LS.get('mafia.game');if(g&&g.code===me.code)G=g;else{me.host=false;me.code=null}}
+
+const base=()=>({code:me.code,id:me.id,name:me.name,pk:pubB64,host:me.host?1:null,st:null,act:null,vote:null});
+const byId=id=>G&&G.players.find(p=>p.id===id);
+function mineByCode(){
+ const m=new Map();
+ for(const p of peers){const pr=p.presence||{};if(pr.code!==me.code||typeof pr.id!=='string')continue;
+  const cur=m.get(pr.id);if(!cur||p.updatedAt>cur._t)m.set(pr.id,{...pr,_t:p.updatedAt})}
+ return m;
+}
+function roleMix(n){const m=n<6?1:n<9?2:3,s=n>=5?1:0;return {m,d:1,s,v:Math.max(0,n-m-1-s)}}
+function mixText(n){const r=roleMix(n);return `${r.m} Mafia, 1 Doctor${r.s?', 1 Detective':''}, ${r.v} Villager${r.v===1?'':'s'}`}
+
+/* ---------- host logic ---------- */
+function startGame(){
+ const n=G.players.length;if(n<4)return;
+ const r=roleMix(n),bag=[...Array(r.m).fill('m'),'d',...Array(r.s).fill('s'),...Array(r.v).fill('v')];
+ for(let i=bag.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}
+ G.players.forEach((p,i)=>{p.role=bag[i];p.alive=true});
+ Object.assign(G,{phase:'night',n:1,acts:{},votes:{},checks:{},win:null,log:['Night 1. The town sleeps. Everyone, pick someone on your phone.']});
+}
+function validTarget(p,t){
+ const q=byId(t);if(!q||!q.alive)return false;
+ if(p.role==='m')return q.role!=='m';
+ if(p.role==='d')return true;
+ return q.id!==p.id;
+}
+function topOf(t){const ks=Object.keys(t);if(!ks.length)return null;const mx=Math.max(...ks.map(k=>t[k]));const tops=ks.filter(k=>t[k]===mx);return {ids:tops,n:mx}}
+function checkWin(){
+ const al=G.players.filter(p=>p.alive),m=al.filter(p=>p.role==='m').length;
+ if(m===0)G.win='town';else if(m>=al.length-m)G.win='mafia';
+ if(G.win){G.phase='over';G.log.unshift(G.win==='town'?'The town found every Mafia member. Town wins.':'The Mafia now match the town. Mafia wins.')}
+}
+function resolveNight(){
+ const al=G.players.filter(p=>p.alive),tally={};
+ al.filter(p=>p.role==='m').forEach(p=>{const t=G.acts[p.id];if(t)tally[t]=(tally[t]||0)+1});
+ const top=topOf(tally);const target=top?top.ids[crypto.getRandomValues(new Uint32Array(1))[0]%top.ids.length]:null;
+ const doc=al.find(p=>p.role==='d'),save=doc?G.acts[doc.id]:null;
+ al.filter(p=>p.role==='s').forEach(d=>{const q=byId(G.acts[d.id]);if(q)(G.checks[d.id]=G.checks[d.id]||[]).push([q.id,q.role==='m'?1:0])});
+ let msg;
+ if(target&&target!==save){const v=byId(target);v.alive=false;msg=`Morning ${G.n}: ${v.name} was found dead. They were ${ROLE[v.role].a}.`}
+ else if(target)msg=`Morning ${G.n}: the Mafia struck, but the Doctor saved their target. Nobody died.`;
+ else msg=`Morning ${G.n}: a quiet night. Nobody died.`;
+ G.log.unshift(msg);G.phase='day';G.acts={};G.votes={};checkWin();
+}
+function resolveVote(){
+ const tally={};let skip=0;
+ Object.values(G.votes).forEach(t=>{if(t==='skip')skip++;else tally[t]=(tally[t]||0)+1});
+ const top=topOf(tally);let msg;
+ if(top&&top.ids.length===1&&top.n>skip){const v=byId(top.ids[0]);v.alive=false;msg=`Day ${G.n} vote: ${v.name} was voted out with ${top.n} vote${top.n>1?'s':''}. They were ${ROLE[v.role].a}.`}
+ else msg=`Day ${G.n} vote: no clear majority. Nobody was voted out.`;
+ G.log.unshift(msg);checkWin();
+ if(G.phase!=='over'){G.n++;G.phase='night';G.acts={};G.votes={};G.log.unshift(`Night ${G.n}. The town sleeps again.`)}
+}
+async function hostStep(mine){
+ if(G.phase==='lobby'){
+  G.kicked=G.kicked||[];
+  for(const pr of mine.values()){if(pr.id===me.id||pr.host||G.kicked.includes(pr.id))continue;
+   if(!byId(pr.id)&&G.players.length<12)G.players.push({id:pr.id,name:clean(pr.name)||'Player',alive:true,role:null})}
+  G.players=G.players.filter(p=>p.id===me.id||mine.has(p.id));
+  G.players.forEach(p=>{const pr=mine.get(p.id);if(pr&&p.id!==me.id)p.name=clean(pr.name)||p.name});
+ }
+ const self=byId(me.id);if(self){self.name=me.name;self.pk=pubB64}
+ G.players.forEach(p=>{const pr=mine.get(p.id);if(pr&&typeof pr.pk==='string'&&p.id!==me.id)p.pk=pr.pk});
+ const al=G.players.filter(p=>p.alive);
+ if(G.phase==='night'){
+  for(const p of al){if(p.id===me.id)continue;const pr=mine.get(p.id);if(!pr||!pr.act)continue;
+   const a=await dec(p.pk,pr.act);if(a&&a.n===G.n&&validTarget(p,a.t))G.acts[p.id]=a.t}
+  if(al.every(p=>p.id in G.acts))resolveNight();
+ }else if(G.phase==='vote'){
+  for(const p of al){if(p.id===me.id)continue;const pr=mine.get(p.id);const v=pr&&pr.vote;
+   if(v&&v.n===G.n&&(v.t==='skip'||(byId(v.t)||{}).alive))G.votes[p.id]=v.t}
+  if(al.every(p=>p.id in G.votes))resolveVote();
+ }
+ await publish();
+}
+async function publish(){
+ const pl=G.players.map(p=>[p.id,p.name,p.alive?1:0,G.phase==='night'&&p.alive?(p.id in G.acts?1:0):0]);
+ const rv={};G.players.forEach(p=>{if(p.role&&(!p.alive||G.phase==='over'))rv[p.id]=p.role});
+ const secrets={};
+ if(G.phase!=='lobby')G.players.forEach(p=>{const s={r:p.role,mine:G.phase==='night'?(G.acts[p.id]||null):null};
+  if(p.role==='m'){s.team=G.players.filter(q=>q.role==='m').map(q=>q.id);if(G.phase==='night'){s.picks={};s.team.forEach(id=>{if(G.acts[id])s.picks[id]=G.acts[id]})}}
+  if(p.role==='s')s.checks=G.checks[p.id]||[];secrets[p.id]=s});
+ const plain={ph:G.phase,n:G.n,pl,rv,log:G.log.slice(0,6),win:G.win,hid:me.id,vt:G.phase==='vote'?G.votes:{}};
+ st=plain;sec=secrets[me.id]||null;hostPk=pubB64;
+ LS.set('mafia.game',G);
+ const key=JSON.stringify([plain,secrets,G.players.map(p=>p.pk||'')]);
+ if(!room||key===lastKey)return;
+ const se={};for(const p of G.players)if(secrets[p.id])se[p.id]=await enc(p.pk||'x',secrets[p.id]);
+ const out={...plain,se};
+ while(JSON.stringify(out).length>3300&&out.log.length>1)out.log.pop();
+ try{await room.presence({st:out});lastKey=key}catch(e){}
+}
+
+/* ---------- tick: read the room, then render ---------- */
+let busy=false,again=false;
+async function tick(){
+ if(busy){again=true;return}busy=true;
+ try{do{again=false;await step()}while(again)}catch(e){console.error(e)}
+ busy=false;render();
+}
+async function step(){
+ if(!me.code)return;
+ const mine=mineByCode();
+ if(me.host&&G){await hostStep(mine);return}
+ let hp=null;for(const pr of mine.values())if(pr.host&&pr.st&&typeof pr.st==='object'){hp=pr;break}
+ if(!hp){st=null;sec=null;return}
+ st=hp.st;hostPk=hp.pk;
+ sec=st.se?await dec(hostPk,st.se[me.id]):null;
+}
+
+/* ---------- views ---------- */
+function scene(){
+ const day=st&&(st.ph==='day'||st.ph==='vote'||(st.ph==='over'&&st.win==='town'));
+ document.body.classList.toggle('day',!!day);
+ const houses=[[10,70,52,60],[66,84,44,46],[114,62,58,68],[178,90,40,40],[224,74,54,56],[284,86,46,44],[336,66,56,64]];
+ let lit=0;
+ const h=houses.map(([x,y,w,hh],i)=>{const roof=`${x-4},${y} ${x+w/2},${y-18} ${x+w+4},${y}`;
+  const wins=[[x+10,y+12],[x+w-22,y+12]].map(([wx,wy],k)=>{const on=day?false:((i*3+k+(st?st.n:0))%3!==0);if(on)lit++;
+   return `<rect x="${wx}" y="${wy}" width="12" height="14" rx="2" fill="${on?'var(--glow)':'var(--win)'}"/>`}).join('');
+  return `<polygon points="${roof}" fill="var(--line)"/><rect x="${x}" y="${y}" width="${w}" height="${hh+10}" fill="var(--card)" stroke="var(--line)"/>${wins}<rect x="${x+w/2-6}" y="${y+hh-14}" width="12" height="24" fill="var(--line)"/>`}).join('');
+ const sky=day?`<circle cx="330" cy="34" r="20" fill="var(--glow)"/><g stroke="var(--glow)" stroke-width="3" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return `<line x1="${330+28*Math.cos(r)}" y1="${34+28*Math.sin(r)}" x2="${330+36*Math.cos(r)}" y2="${34+36*Math.sin(r)}"/>`}).join('')}</g>`
+  :`<circle cx="330" cy="34" r="22" fill="var(--glow)"/><circle cx="341" cy="27" r="20" fill="var(--bg)"/>${[[40,22],[96,40],[150,16],[214,30],[262,14],[380,52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="var(--glow)"/>`).join('')}`;
+ $('#scene').innerHTML=sky+h+`<rect x="0" y="136" width="400" height="4" fill="var(--line)"/>`;
+}
+const nameOf=id=>{const p=st&&st.pl.find(x=>x[0]===id);return p?p[1]:'someone'};
+function townList(){
+ if(!st)return '';
+ return `<div class="card"><label>The town</label><ul class="town">${st.pl.map(([id,nm,alive,acted])=>{
+  const r=st.rv&&st.rv[id];const tags=[];if(id===me.id)tags.push('you');if(id===st.hid)tags.push('host');
+  if(r&&ROLE[r])tags.push(ROLE[r].name);if(st.ph==='night'&&alive&&acted)tags.push('ready');
+  const kick=me.host&&st.ph==='lobby'&&id!==me.id?`<button class="x ghost" data-a="kick" data-v="${esc(id)}">Remove</button>`:'';
+  return `<li class="${alive?'':'out'}"><span class="dot"></span><span class="nm">${esc(nm)}</span><span class="meta">${esc(tags.join(' · '))}</span>${kick}</li>`}).join('')}</ul></div>`;
+}
+function roleCard(){
+ if(!sec||!ROLE[sec.r])return '';const R=ROLE[sec.r];
+ let team='';if(sec.r==='m'&&sec.team){const o=sec.team.filter(i=>i!==me.id).map(nameOf);team=`<p class="note">${o.length?'Your team: '+esc(o.join(', ')):'You work alone.'}</p>`}
+ let info='';
+ if(st&&st.ph==='night'){const P={m:'Tonight: pick who the Mafia removes. Most-picked name is taken, ties are random.',d:'Tonight: pick who to protect.',s:'Tonight: pick who to investigate.',v:'Tonight: pick anyone. It changes nothing, but your phone looks as busy as everyone else’s.'};info+=`<p class="note"><b>${P[sec.r]}</b></p>`}
+ if(sec.r==='m'&&sec.picks){const ps=Object.entries(sec.picks).filter(([i])=>i!==me.id);if(ps.length)info+=`<p class="note">${esc(ps.map(([a,b])=>nameOf(a)+' picked '+nameOf(b)).join('. '))}.</p>`}
+ if(sec.r==='s'&&sec.checks&&sec.checks.length)info+=`<p class="note">Your findings: ${esc(sec.checks.map(([i,m])=>nameOf(i)+(m?' is Mafia':' is not Mafia')).join('. '))}.</p>`;
+ return `<div class="role${holding?' show':''}" data-hold tabindex="0" role="button" aria-label="Press and hold to see your secret role">
+  <div class="back">Press and hold to see your secret role</div>
+  <div class="face"><div class="tag">Your role</div><div class="rn">${R.name}</div><div>${R.blurb}</div>${team}${info}</div></div>`;
+}
+function home(){
+ const off=roomState==='off'?`<div class="card warn"><b>Live play is not set up.</b><p class="note">The game owner needs to add the Supabase URL and key at the top of this page.</p></div>`:'';
+ return `<h1>Mafia Night</h1><p class="sub">A live mind game for 4 to 12 friends. Everyone plays on their own phone. Roles stay secret.</p>${off}
+ <div class="card"><label for="name">Your name</label><input id="name" maxlength="18" autocomplete="nickname" value="${esc(me.name)}" placeholder="What friends call you">
+ <button class="pri" data-a="host">Host a new game</button></div>
+ <div class="card"><label for="code">Have a code?</label><input id="code" maxlength="4" autocomplete="off" inputmode="text" placeholder="ABCD">
+ <button data-a="join">Join game</button>${err?`<p class="note">${esc(err)}</p>`:''}</div>
+ <details class="card"><summary>How to play</summary><ul class="rules">
+ <li>One person hosts and reads the code out loud. Everyone else joins with it.</li>
+ <li>Each phone gets a secret role: Mafia, Doctor, Detective or Villager.</li>
+ <li><b>Night:</b> everyone taps a name, even Villagers, so nobody can tell who has a power.</li>
+ <li><b>Day:</b> the app tells you who died. Argue, accuse, bluff. Then vote someone out.</li>
+ <li>Town wins when all Mafia are gone. Mafia wins when they match the town in number.</li></ul></details>`;
+}
+function lobby(){
+ const n=st.pl.length;
+ return `<span class="tag">Waiting room</span><h1>Gather the town</h1>
+ <div class="card"><label>Game code</label><div class="code">${esc(me.code)}</div><p class="note">Friends open this same page, type their name and this code.</p></div>
+ ${townList()}
+ <div class="card"><p style="margin:0 0 12px">${n<4?`Need ${4-n} more player${4-n>1?'s':''} to start.`:`With ${n} players: ${esc(mixText(n))}.`}</p>
+ ${me.host?`<button class="pri" data-a="start" ${n<4?'disabled':''}>Deal roles and start</button>`:`<p class="note">The host starts the game when everyone is in.</p>`}</div>`;
+}
+function targets(kind,cur){
+ const al=st.pl.filter(p=>p[2]);
+ const team=(sec&&sec.team)||[];
+ const list=al.filter(([id])=>kind==='d'?true:kind==='m'?!team.includes(id):id!==me.id);
+ return `<div class="grid">${list.map(([id,nm])=>`<button class="pick${cur===id?' on':''}" data-a="${kind==='vote'?'vote':'pick'}" data-v="${esc(id)}">${esc(nm)}${id===me.id?' (you)':''}</button>`).join('')}${kind==='vote'?`<button class="pick${cur==='skip'?' on':''}" data-a="vote" data-v="skip">Skip vote</button>`:''}</div>`;
+}
+function night(alive){
+ const done=st.pl.filter(p=>p[2]&&p[3]).length,tot=st.pl.filter(p=>p[2]).length;
+ const bar=`<div class="bar"><i style="width:${tot?Math.round(done/tot*100):0}%"></i></div><p class="note">${done} of ${tot} players have picked.</p>`;
+ if(!alive)return `<div class="card"><p class="big">You are out.</p><p class="note">Stay quiet and enjoy the show. No hints to the living.</p>${bar}</div>`;
+ if(!sec)return `<div class="card"><p class="note">Getting your secret role…</p></div>`;
+ const pend=myAct&&myAct.n===st.n?myAct.t:null,cur=sec.mine||pend;
+ const extra='';
+ return `<div class="card"><p class="big">Make your night pick.</p><p class="note">Hold your role card above to see what your pick does.</p>${targets(sec.r,cur)}
+ <p class="note">${sec.mine?'Locked in. You can still change it until everyone has picked.':pend?'Sending…':'Tap a name.'}</p>${extra}${bar}
+ ${me.host?`<button class="ghost" style="margin-top:12px" data-a="force">Stop waiting and end the night</button>`:''}</div>`;
+}
+function voteView(alive){
+ const vt=st.vt||{},tot=st.pl.filter(p=>p[2]).length,by={};
+ Object.entries(vt).forEach(([v,t])=>{(by[t]=by[t]||[]).push(nameOf(v))});
+ const cur=(myVote&&myVote.n===st.n?myVote.t:null)||vt[me.id]||null;
+ const rows=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([t,vs])=>`<div class="vote"><span>${esc(t==='skip'?'Skip':nameOf(t))} · ${vs.length}</span><span>${esc(vs.join(', '))}</span></div>`).join('');
+ return `<div class="card"><p class="big">${alive?'Who do you vote out?':'You are out. Watch the vote.'}</p>${alive?targets('vote',cur):''}
+ <label style="margin-top:6px">Votes so far (${Object.keys(vt).length} of ${tot})</label>${rows||'<p class="note">No votes yet.</p>'}
+ <p class="note">Most votes is out. A tie, or more skips than the top name, means nobody goes.</p>
+ ${me.host?`<button class="ghost" style="margin-top:12px" data-a="closevote">Close the vote now</button>`:''}</div>`;
+}
+function game(){
+ const mineRow=st.pl.find(p=>p[0]===me.id),alive=!!(mineRow&&mineRow[2]);
+ if(!mineRow)return `<span class="tag">Game in progress</span><h1>You arrived late</h1><p class="sub">This round already started. Watch along, and the host can add you to the next game.</p>${townList()}`;
+ const head={night:['Night '+st.n,'Eyes on your own screen.'],day:['Day '+st.n,'Talk it out. Who is lying?'],vote:['Day '+st.n+' vote','Tap a name. Votes are public.'],over:[st.win==='town'?'Town wins':'Mafia wins','Every role is now revealed.']}[st.ph]||['',''];
+ let body='';
+ if(st.ph==='night')body=night(alive);
+ else if(st.ph==='day')body=`<div class="card"><p class="big">${esc(st.log[0]||'')}</p><p class="note">${alive?'Accuse, defend, bluff. When the talking slows down, the host opens the vote.':'You are out. Listen, but say nothing.'}</p>
+  ${me.host?`<button class="pri" style="margin-top:12px" data-a="tovote">Open the vote</button>`:''}</div>`;
+ else if(st.ph==='vote')body=voteView(alive);
+ else if(st.ph==='over')body=`<div class="card"><p class="big">${esc(st.log[0]||'')}</p>${me.host?`<button class="pri" data-a="again">Play again with the same people</button>`:'<p class="note">The host can start another round.</p>'}</div>`;
+ const hist=st.log.length>1?`<details class="card"><summary>What happened so far</summary>${st.log.slice(1).map(l=>`<p class="note">${esc(l)}</p>`).join('')}</details>`:'';
+ return `<span class="tag">Game ${esc(me.code)}</span><h1>${esc(head[0])}</h1><p class="sub">${esc(head[1])}</p>${st.ph!=='over'?roleCard():''}${body}${townList()}${hist}`;
+}
+function render(){
+ scene();
+ let html;
+ if(!me.code)html=home();
+ else if(!st){const late=Date.now()-joinedAt>6000;
+  html=`<span class="tag">Game ${esc(me.code)}</span><h1>${late?'No host found':'Finding the host…'}</h1><p class="sub">${late?'Check the code with the host, and make sure their phone has this page open.':'Hold on a second.'}</p>`;}
+ else html=st.ph==='lobby'?lobby():game();
+ if(me.code)html+=`<button class="ghost" data-a="leave">${me.host?'End game and leave':'Leave game'}</button>`;
+ if(html!==lastHtml){app.innerHTML=html;lastHtml=html}
+}
+
+/* ---------- actions ---------- */
+async function enter(code,host){
+ me.code=code;me.host=host;saveMe();joinedAt=Date.now();lastKey='';st=null;sec=null;myAct=null;myVote=null;err='';
+ if(room)try{await room.presence(base())}catch(e){}
+ setTimeout(tick,6200);tick();
+}
+app.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+ const a=b.dataset.a,v=b.dataset.v;
+ if(a==='host'||a==='join'){
+  const nm=clean($('#name').value);if(!nm){err='Type your name first.';lastHtml='';render();$('#name').focus();return}
+  me.name=nm;
+  if(a==='host'){const code=rid(4,LET);G={code,phase:'lobby',n:0,players:[{id:me.id,name:nm,alive:true,role:null,pk:pubB64}],log:[],acts:{},votes:{},checks:{},kicked:[],win:null};await enter(code,true)}
+  else{const code=clean($('#code').value).toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){err='The code is 4 letters.';lastHtml='';render();return}G=null;LS.del('mafia.game');await enter(code,false)}
+  return;
+ }
+ if(a==='leave'){if(room)try{await room.presence({code:null,st:null,act:null,vote:null,host:null})}catch(e){}
+  if(me.host)LS.del('mafia.game');me.code=null;me.host=false;G=null;st=null;sec=null;saveMe();lastHtml='';render();return}
+ if(a==='pick'&&st&&st.ph==='night'){
+  myAct={n:st.n,t:v};
+  if(me.host&&G){const p=byId(me.id);if(p&&p.alive&&validTarget(p,v))G.acts[me.id]=v}
+  else if(room)try{await room.presence({act:await enc(hostPk,myAct)})}catch(e){}
+  lastHtml='';tick();return}
+ if(a==='vote'&&st&&st.ph==='vote'){
+  myVote={n:st.n,t:v};
+  if(me.host&&G){const p=byId(me.id);if(p&&p.alive)G.votes[me.id]=v}
+  else if(room)try{await room.presence({vote:myVote})}catch(e){}
+  lastHtml='';tick();return}
+ if(!me.host||!G)return;
+ if(a==='start')startGame();
+ else if(a==='tovote'&&G.phase==='day'){G.phase='vote';G.votes={}}
+ else if(a==='closevote'&&G.phase==='vote')resolveVote();
+ else if(a==='force'&&G.phase==='night')resolveNight();
+ else if(a==='again'){G.players.forEach(p=>{p.alive=true;p.role=null});Object.assign(G,{phase:'lobby',n:0,log:[],acts:{},votes:{},checks:{},win:null})}
+ else if(a==='kick'&&G.phase==='lobby'){G.kicked.push(v);G.players=G.players.filter(p=>p.id!==v)}
+ tick();
+});
+const holdOn=e=>{if(e.target.closest('[data-hold]')){holding=true;lastHtml='';render();if(e.cancelable&&e.type==='pointerdown')e.preventDefault()}};
+const holdOff=()=>{if(holding){holding=false;lastHtml='';render()}};
+app.addEventListener('pointerdown',holdOn);
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,holdOff));
+app.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault()});
+app.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.closest('[data-hold]')){e.preventDefault();holdOn(e)}});
+app.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')holdOff()});
+
+/* ---------- boot ---------- */
+render();
+(async()=>{
+ await initKeys();
+ const cfg=window.MAFIA_CONFIG||{};let r=null;
+ try{if(cfg.url&&cfg.key&&window.supabase)r=makeRoom(window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:10}}}))}catch(e){r=null}
+ if(!r){roomState='off';lastHtml='';render();return}
+ room=r;roomState='on';
+ room.onPeers(ch=>{peers=ch.peers;tick()},()=>{roomState='off';lastHtml='';render()});
+ room.onConnection(c=>{if(c&&me.code){lastKey='';tick()}});
+ if(me.code){joinedAt=Date.now();try{await room.presence(base())}catch(e){}setTimeout(tick,6200)}
+ lastHtml='';tick();
+})();
+}
+</script>
+</body></html>
